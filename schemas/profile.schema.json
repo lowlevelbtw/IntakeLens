@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lowlevelbtw/IntakeLens/blob/main/schemas/profile.schema.json",
+  "title": "IntakeLens Requirement Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "version",
+    "title",
+    "description",
+    "status",
+    "requirements"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,79}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "status": {
+      "enum": [
+        "fictional",
+        "custom",
+        "community",
+        "verified",
+        "expired",
+        "withdrawn"
+      ]
+    },
+    "jurisdiction": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "issuingAuthority": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "application": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "cycle": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "validFrom": {
+      "type": "string",
+      "format": "date"
+    },
+    "validUntil": {
+      "type": "string",
+      "format": "date"
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "allowedFormats"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{1,79}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "allowedFormats": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "jpeg",
+                "png",
+                "pdf"
+              ]
+            }
+          },
+          "minBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maxBytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "exactWidth": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "exactHeight": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minWidth": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxWidth": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minHeight": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxHeight": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "title",
+          "publisher",
+          "retrievedAt",
+          "locator",
+          "supports"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https?://"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supports": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verificationStatus": {
+          "enum": [
+            "unverified",
+            "reviewed",
+            "verified",
+            "expired",
+            "withdrawn"
+          ]
+        },
+        "lastVerifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewer": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reviewNotes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "verified"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "cycle",
+          "sources",
+          "provenance"
+        ],
+        "properties": {
+          "cycle": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sources": {
+            "minItems": 1
+          },
+          "provenance": {
+            "required": [
+              "verificationStatus",
+              "lastVerifiedAt",
+              "reviewer"
+            ],
+            "properties": {
+              "verificationStatus": {
+                "const": "verified"
+              },
+              "reviewer": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "community"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "sources"
+        ],
+        "properties": {
+          "sources": {
+            "minItems": 1
+          },
+          "provenance": {
+            "properties": {
+              "verificationStatus": {
+                "not": {
+                  "const": "verified"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "fictional"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "sources": {
+            "maxItems": 0
+          },
+          "provenance": {
+            "properties": {
+              "verificationStatus": {
+                "not": {
+                  "const": "verified"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "custom"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "verificationStatus": {
+                "not": {
+                  "const": "verified"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "expired"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "verificationStatus": {
+                "not": {
+                  "const": "verified"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "withdrawn"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "provenance": {
+            "properties": {
+              "verificationStatus": {
+                "not": {
+                  "const": "verified"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

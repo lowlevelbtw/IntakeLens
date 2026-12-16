@@ -1,0 +1,33 @@
+{
+  "$schema": "../schemas/profile.schema.json",
+  "schemaVersion": "1.0",
+  "id": "example-fictional-photo",
+  "version": "1.0.0",
+  "title": "Fictional Demo Photo Requirement \u2014 NOT OFFICIAL",
+  "description": "Synthetic fixture used only to test validation. These values are invented and must never be presented as an actual portal requirement.",
+  "status": "fictional",
+  "jurisdiction": "Example only",
+  "issuingAuthority": "No real authority \u2014 fictional fixture",
+  "application": "Demonstration form",
+  "cycle": "TEST-FIXTURE-ONLY",
+  "requirements": [
+    {
+      "id": "photo-main",
+      "label": "Sample photograph (fictional values)",
+      "description": "Synthetic fixture: JPEG/PNG only, no claim about any real application.",
+      "allowedFormats": [
+        "jpeg",
+        "png"
+      ],
+      "minBytes": 20480,
+      "maxBytes": 51200,
+      "exactWidth": 200,
+      "exactHeight": 230
+    }
+  ],
+  "sources": [],
+  "provenance": {
+    "verificationStatus": "unverified",
+    "reviewNotes": "Fictional test fixture. Not based on an official source."
+  }
+}

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';"
+    />
+    <title>IntakeLens — Verify Before You Submit</title>
+    <link rel="stylesheet" href="./src/app/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container">
+        <h1>IntakeLens <span class="badge badge-neutral">v0.1.0-rc.3 · Preview</span></h1>
+        <p class="subtitle">
+          Verify before you submit. Check document requirements, validate local JPEG, PNG, or PDF
+          files, and resize images in browser memory without uploading files.
+        </p>
+      </div>
+    </header>
+
+    <main id="main-content" class="container" data-app-ready="false">
+      <div id="live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      <div id="error-banner" class="alert alert-error" role="alert" tabindex="-1" hidden></div>
+
+      <section class="card" aria-labelledby="profile-heading">
+        <h2 id="profile-heading">1. Requirement Profile</h2>
+
+        <div class="control-row">
+          <div class="field">
+            <label for="profile-select">Active profile</label>
+            <select id="profile-select"></select>
+          </div>
+          <div class="field">
+            <label for="requirement-select">Requirement rule</label>
+            <select id="requirement-select"></select>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button type="button" id="toggle-custom-btn" class="btn btn-secondary" aria-expanded="false" aria-controls="custom-profile-panel">
+            Create custom local profile
+          </button>
+          <button type="button" id="toggle-import-btn" class="btn btn-secondary" aria-expanded="false" aria-controls="import-profile-panel">
+            Import profile JSON
+          </button>
+          <button type="button" id="export-profile-btn" class="btn btn-secondary">
+            Export active profile JSON
+          </button>
+        </div>
+
+        <div id="profile-meta" class="meta-box"></div>
+
+        <form id="custom-profile-panel" class="subpanel" hidden novalidate>
+          <h3>Create Custom Local Profile</h3>
+          <p class="hint">
+            Custom profiles are marked <code>custom</code> (local and unverified) and are not published.
+          </p>
+          <div class="grid-2">
+            <div class="field">
+              <label for="custom-title">Profile title</label>
+              <input id="custom-title" type="text" value="My Custom Requirement" maxlength="120" required />
+            </div>
+            <div class="field">
+              <label for="custom-req-label">Requirement label</label>
+              <input id="custom-req-label" type="text" value="Document upload" maxlength="120" required />
+            </div>
+          </div>
+
+          <fieldset class="fieldset">
+            <legend>Allowed formats</legend>
+            <label class="checkbox-label"><input type="checkbox" name="custom-format" value="jpeg" checked /> JPEG</label>
+            <label class="checkbox-label"><input type="checkbox" name="custom-format" value="png" checked /> PNG</label>
+            <label class="checkbox-label"><input type="checkbox" name="custom-format" value="pdf" /> PDF (signature &amp; size only)</label>
+          </fieldset>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="custom-min-bytes">Minimum size (bytes, optional)</label>
+              <input id="custom-min-bytes" type="number" min="0" step="1" placeholder="e.g. 10240" />
+            </div>
+            <div class="field">
+              <label for="custom-max-bytes">Maximum size (bytes, optional)</label>
+              <input id="custom-max-bytes" type="number" min="1" step="1" placeholder="e.g. 51200" />
+            </div>
+            <div class="field">
+              <label for="custom-exact-w">Exact width (px, optional, images only)</label>
+              <input id="custom-exact-w" type="number" min="1" step="1" placeholder="e.g. 200" />
+            </div>
+            <div class="field">
+              <label for="custom-exact-h">Exact height (px, optional, images only)</label>
+              <input id="custom-exact-h" type="number" min="1" step="1" placeholder="e.g. 230" />
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button type="submit" class="btn btn-primary">Apply custom profile</button>
+          </div>
+        </form>
+
+        <div id="import-profile-panel" class="subpanel" hidden>
+          <h3>Import Profile JSON</h3>
+          <div class="field">
+            <label for="import-profile-file">Choose a local JSON file</label>
+            <input id="import-profile-file" type="file" accept=".json,application/json" />
+          </div>
+          <div class="field">
+            <label for="import-profile-text">Or paste profile JSON</label>
+            <textarea id="import-profile-text" rows="6" spellcheck="false"></textarea>
+          </div>
+          <div class="button-row">
+            <button type="button" id="apply-import-btn" class="btn btn-primary">Validate &amp; load JSON</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="file-heading">
+        <h2 id="file-heading">2. Select Local File</h2>
+        <p class="hint">
+          Supported formats: JPEG, PNG, and PDF. Local limits: max 25 MiB file size, max 25 MP decoded
+          raster area, and bounded 64 KiB pre-decode header verification.
+        </p>
+        <div id="file-dropzone" class="dropzone field">
+          <label for="file-input">Choose or drop a JPEG, PNG, or PDF file</label>
+          <input id="file-input" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" />
+        </div>
+        <div id="file-summary" class="meta-box" hidden></div>
+      </section>
+
+      <section id="report-section" class="card" aria-labelledby="report-heading" hidden>
+        <div class="section-header-row">
+          <h2 id="report-heading">3. Validation Report</h2>
+          <button type="button" id="export-report-btn" class="btn btn-secondary">Export report JSON</button>
+        </div>
+        <p id="mechanical-notice" class="notice"></p>
+        <div id="report-summary" class="summary-bar"></div>
+        <div class="table-scroll">
+          <table class="report-table">
+            <caption class="sr-only">Original file validation results</caption>
+            <thead>
+              <tr>
+                <th scope="col">Rule</th>
+                <th scope="col">Status</th>
+                <th scope="col">Measured</th>
+                <th scope="col">Expected</th>
+                <th scope="col">Details</th>
+              </tr>
+            </thead>
+            <tbody id="report-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="transform-section" class="card" aria-labelledby="transform-heading" hidden>
+        <h2 id="transform-heading">4. Create Resized Copy (Images Only)</h2>
+        <p class="hint">
+          Creates a separate output file in browser memory and re-runs the same validator before
+          download. Your original file is never modified.
+        </p>
+
+        <form id="transform-form" novalidate>
+          <div class="grid-2">
+            <div class="field">
+              <label for="tx-width">Target width (px)</label>
+              <input id="tx-width" type="number" min="1" max="5000" step="1" required />
+            </div>
+            <div class="field">
+              <label for="tx-height">Target height (px)</label>
+              <input id="tx-height" type="number" min="1" max="5000" step="1" required />
+            </div>
+            <div class="field">
+              <label for="tx-format">Output format</label>
+              <select id="tx-format">
+                <option value="jpeg">JPEG (.jpg)</option>
+                <option value="png">PNG (.png)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="tx-fit">Fit mode</label>
+              <select id="tx-fit">
+                <option value="contain">Contain (keep aspect ratio, no crop)</option>
+                <option value="cover">Cover (explicit center crop to fill)</option>
+                <option value="stretch">Stretch (fill exact box, alters aspect)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="tx-quality-field" class="field">
+            <label for="tx-quality">JPEG quality: <span id="tx-quality-value">0.85</span></label>
+            <input id="tx-quality" type="range" min="0.10" max="1.00" step="0.05" value="0.85" />
+            <p class="hint">
+              Requested byte sizes are best-effort; exact byte targets depend on image complexity.
+            </p>
+          </div>
+          <p id="tx-png-note" class="hint" hidden>
+            PNG is lossless; browser export does not use a quality slider and cannot guarantee a smaller byte size.
+          </p>
+
+          <div class="button-row">
+            <button type="submit" id="tx-run-btn" class="btn btn-primary">
+              Create resized copy &amp; revalidate
+            </button>
+          </div>
+        </form>
+
+        <div id="tx-error" class="alert alert-error" role="alert" tabindex="-1" hidden></div>
+
+        <div id="tx-result" class="subpanel" hidden>
+          <h3>Revalidated Output</h3>
+          <div id="tx-output-meta" class="meta-box"></div>
+          <div id="tx-preview-wrap" class="preview-wrap">
+            <img id="tx-preview-img" alt="Preview of resized output image" />
+          </div>
+          <div class="button-row">
+            <a id="tx-download-link" class="btn btn-primary" download>Download resized copy</a>
+          </div>
+          <div id="tx-report-summary" class="summary-bar"></div>
+          <div class="table-scroll">
+            <table class="report-table">
+              <caption class="sr-only">Revalidated resized output results</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Rule</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Measured</th>
+                  <th scope="col">Expected</th>
+                  <th scope="col">Details</th>
+                </tr>
+              </thead>
+              <tbody id="tx-report-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>
+          IntakeLens checks mechanical file constraints locally in your browser. A passing report
+          does not guarantee portal acceptance, document authenticity, or eligibility.
+        </p>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/app/app.js"></script>
+  </body>
+</html>
