@@ -6,7 +6,7 @@
 ## Verified Controls
 
 - **Zero Runtime Dependencies:** Confirmed in `package.json`, `package-lock.json`, `THIRD_PARTY_NOTICES.md`, and `docs/SBOM.spdx.json`.
-- **Fail-Closed Pre-Decode & Transform Guards:** Verified across `40/40` unit tests including pixel bombs, truncated/malformed JPEG/PNG headers, prototype-pollution JSON payloads, credential-bearing URLs, and out-of-range JPEG quality (`< 0.10` or `> 1.00`).
+- **Fail-Closed Pre-Decode & Transform Guards:** Verified across `42/42` unit tests including pixel bombs, truncated/malformed JPEG/PNG headers, prototype-pollution JSON payloads, credential-bearing URLs, and out-of-range JPEG quality (`< 0.10` or `> 1.00`).
 - **Zero-Upload Local Privacy:** Verified statically (no `fetch`/`XHR`/`sendBeacon`) and dynamically (`0` non-blob network requests during Chromium E2E on `dist/`).
 - **CI Supply-Chain Security:** All 5 action references in `.github/workflows/ci.yml` pinned to signed `@v7` 40-character commit SHAs.
 

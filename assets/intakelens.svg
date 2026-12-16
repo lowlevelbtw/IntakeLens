@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">IntakeLens document and inspection lens</title>
+  <rect width="256" height="256" rx="48" fill="#0b252b"/>
+  <path d="M66 40h80l34 34v110H66z" fill="none" stroke="#e5f4f2" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M146 40v34h34M86 94h61M86 115h41M86 136h29" fill="none" stroke="#a6c2c4" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="163" cy="154" r="39" fill="#0b252b" stroke="#50d9b5" stroke-width="9"/>
+  <path d="m145 154 12 12 22-25m12 41 30 30" fill="none" stroke="#50d9b5" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

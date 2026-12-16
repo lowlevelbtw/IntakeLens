@@ -6,6 +6,7 @@
 ### Fixed
 - Enforced fail-closed JPEG quality bounds (`0.10`–`1.00`) in `src/browser/transform.js` before file inspection, matching its error contract, with regression coverage in `tests/predecode-security.test.mjs` (`39/39` -> `40/40` unit tests passing).
 - Closed R-03: disclosed the U.S. Department of State `<= 20:1` JPEG compression-ratio limitation in `registry/profiles/us-dos-visa-digital-photo.json`, `src/app/bundled-profiles.js`, and `docs/ORIGINALITY_AND_PROVENANCE.md` with regression coverage in `tests/profile-and-registry.test.mjs`.
+- Closed TLC counterexample-discovered `ClearFile` async race in `src/app/app.js` (incrementing `inspectionSequence` and `transformSequence` on file clear), added TLA+ specs (`formal/PredecodeGuardPipeline.tla`, `formal/AppAsyncSession.tla`), 4 check-the-checker mutants (`4/4` caught), preserved counterexample (`formal/counterexamples/AppAsyncSession_ClearFile_Race.log`), and Level 2 randomized conformance tests (`tests/formal-conformance.test.mjs`, `42/42` unit/conformance tests passing).
 
 ### Security & Governance
 - Pinned all `.github/workflows/ci.yml` actions to verified, signed `@v7` 40-character commit SHAs.

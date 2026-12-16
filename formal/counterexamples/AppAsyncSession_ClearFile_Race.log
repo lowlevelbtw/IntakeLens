@@ -1,0 +1,95 @@
+TLC2 Version 2026.12.16.022133 (rev: 7c00e6c)
+Running breadth-first search Model-Checking with fp 3 and seed -2387632728469299159 with 2 workers on 2 cores with 1767MB heap and 64MB offheap memory [pid: 39542] (Linux 6.12.105+ amd64, Debian 17.0.21.1 64bit, MSBDiskFPSet, DiskStateQueue).
+Parsing file /working_dir/c_c43deb4302f24614/artifacts/release_exec/intakelens-v0.1.0-rc3/formal/AppAsyncSession.tla
+Parsing file /tmp/tlc-7597812983853144439/Naturals.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/Naturals.tla)
+Parsing file /tmp/tlc-7597812983853144439/FiniteSets.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/FiniteSets.tla)
+Parsing file /tmp/tlc-7597812983853144439/_TLCTrace.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/_TLCTrace.tla)
+Parsing file /tmp/tlc-7597812983853144439/Sequences.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/Sequences.tla)
+Parsing file /tmp/tlc-7597812983853144439/TLC.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/TLC.tla)
+Parsing file /tmp/tlc-7597812983853144439/TLCExt.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/TLCExt.tla)
+Parsing file /tmp/tlc-7597812983853144439/Integers.tla (jar:file:/home/spark/.local/tla/tla2tools.jar!/tla2sany/StandardModules/Integers.tla)
+Semantic processing of module Naturals
+Semantic processing of module Sequences
+Semantic processing of module FiniteSets
+Semantic processing of module TLC
+Semantic processing of module Integers
+Semantic processing of module TLCExt
+Semantic processing of module _TLCTrace
+Semantic processing of module AppAsyncSession
+Linting of module TLCExt
+Linting of module _TLCTrace
+Linting of module AppAsyncSession
+Starting... (2026-12-16 21:39:02)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-16 21:39:02.
+Error: Invariant NoActiveOutputWhenFileCleared is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ inspectionSeq = 0
+/\ liveBlobUrls = {}
+/\ pageHidden = FALSE
+/\ selectedFile = 0
+/\ renderedInspSeq = 0
+/\ inFlightInspects = {}
+/\ activeOutputInspSeq = 0
+/\ inFlightTransforms = {}
+/\ nextBlobId = 1
+/\ transformSeq = 0
+/\ activeOutputUrlId = 0
+
+State 2: <SelectFile line 68, col 3 to line 78, col 92 of module AppAsyncSession>
+/\ inspectionSeq = 1
+/\ liveBlobUrls = {}
+/\ pageHidden = FALSE
+/\ selectedFile = 1
+/\ renderedInspSeq = 0
+/\ inFlightInspects = {[seq |-> 1, file |-> 1]}
+/\ activeOutputInspSeq = 0
+/\ inFlightTransforms = {}
+/\ nextBlobId = 1
+/\ transformSeq = 0
+/\ activeOutputUrlId = 0
+
+State 3: <StartTransform line 93, col 3 to line 100, col 95 of module AppAsyncSession>
+/\ inspectionSeq = 1
+/\ liveBlobUrls = {}
+/\ pageHidden = FALSE
+/\ selectedFile = 1
+/\ renderedInspSeq = 0
+/\ inFlightInspects = {[seq |-> 1, file |-> 1]}
+/\ activeOutputInspSeq = 0
+/\ inFlightTransforms = {[txSeq |-> 1, inspSeq |-> 1]}
+/\ nextBlobId = 1
+/\ transformSeq = 1
+/\ activeOutputUrlId = 0
+
+State 4: <ClearFile line 131, col 3 to line 137, col 125 of module AppAsyncSession>
+/\ inspectionSeq = 1
+/\ liveBlobUrls = {}
+/\ pageHidden = FALSE
+/\ selectedFile = 0
+/\ renderedInspSeq = 0
+/\ inFlightInspects = {[seq |-> 1, file |-> 1]}
+/\ activeOutputInspSeq = 0
+/\ inFlightTransforms = {[txSeq |-> 1, inspSeq |-> 1]}
+/\ nextBlobId = 1
+/\ transformSeq = 1
+/\ activeOutputUrlId = 0
+
+State 5: <CompleteTransform line 104, col 3 to line 115, col 107 of module AppAsyncSession>
+/\ inspectionSeq = 1
+/\ liveBlobUrls = {1}
+/\ pageHidden = FALSE
+/\ selectedFile = 0
+/\ renderedInspSeq = 0
+/\ inFlightInspects = {[seq |-> 1, file |-> 1]}
+/\ activeOutputInspSeq = 1
+/\ inFlightTransforms = {}
+/\ nextBlobId = 2
+/\ transformSeq = 1
+/\ activeOutputUrlId = 1
+
+324 states generated, 225 distinct states found, 163 states left on queue.
+The depth of the complete state graph search is 6.
+Finished in 00s at (2026-12-16 21:39:02)
+Trace exploration spec path: /working_dir/c_c43deb4302f24614/artifacts/release_exec/intakelens-v0.1.0-rc3/formal/AppAsyncSession_TTrace_1797457142.tla

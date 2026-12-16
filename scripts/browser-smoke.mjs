@@ -20,24 +20,6 @@ if (!fs.existsSync(path.join(distDir, 'index.html'))) {
 const CDP_CMD_TIMEOUT_MS = 10_000;
 
 /**
- * Reserve an available localhost TCP port safely via the OS kernel.
- *
- * @returns {Promise<number>}
- */
-function getFreePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.once('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const addr = srv.address();
-      const port = typeof addr === 'object' && addr ? addr.port : 0;
-      srv.close((err) => (err ? reject(err) : resolve(port)));
-    });
-  });
-}
-
-/**
  * Minimal RFC 6455 WebSocket client over node:net for Chrome DevTools Protocol.
  */
 class MinimalCdpClient {
@@ -205,7 +187,7 @@ class MinimalCdpClient {
 /** @param {string} url @returns {Promise<any>} */
 function httpGetJson(url) {
   return new Promise((resolve, reject) => {
-    http
+    const req = http
       .get(url, (res) => {
         let data = '';
         res.on('data', (c) => (data += c));
@@ -218,6 +200,7 @@ function httpGetJson(url) {
         });
       })
       .on('error', reject);
+    req.setTimeout(1000, () => req.destroy(new Error('CDP HTTP request timed out')));
   });
 }
 
@@ -233,21 +216,36 @@ function httpStatus(url, method) {
   });
 }
 
-/** @param {number} port */
-async function waitForPageTarget(port) {
-  for (let i = 0; i < 40; i++) {
+/**
+ * Wait for Chromium's own dynamically assigned port instead of reserving and
+ * releasing a TCP port before launch (which creates a race).
+ * @param {string} profileDir
+ * @param {() => string | null} launchFailure
+ */
+async function waitForPageTarget(profileDir, launchFailure) {
+  const deadline = Date.now() + 30_000;
+  let lastError = 'DevToolsActivePort not created yet';
+  while (Date.now() < deadline) {
+    const failed = launchFailure();
+    if (failed) throw new Error(`Chromium exited before CDP readiness: ${failed}`);
     try {
+      const portFile = fs.readFileSync(path.join(profileDir, 'DevToolsActivePort'), 'utf8');
+      const port = Number(portFile.split(/\r?\n/)[0]);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error('Invalid Chromium DevToolsActivePort');
+      }
       const targets = await httpGetJson(`http://127.0.0.1:${port}/json/list`);
       const page = targets.find(
         (/** @type {any} */ t) => t.type === 'page' && t.webSocketDebuggerUrl
       );
       if (page) return page;
-    } catch {
-      // retry while Chromium boots
+      lastError = 'CDP available but no page target yet';
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
     }
     await new Promise((r) => setTimeout(r, 150));
   }
-  throw new Error('Timed out waiting for Chromium CDP target.');
+  throw new Error(`Timed out waiting for Chromium CDP target: ${lastError}`);
 }
 
 /**
@@ -333,7 +331,6 @@ let { server, url: appUrl } = await startStaticServer({
   port: 0,
 });
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'intakelens-chrome-'));
-const debugPort = await getFreePort();
 
 const chrome = spawn(
   chromeBin,
@@ -343,12 +340,18 @@ const chrome = spawn(
     '--disable-gpu',
     '--no-proxy-server',
     '--disable-dev-shm-usage',
-    `--remote-debugging-port=${debugPort}`,
+    '--remote-debugging-port=0',
     `--user-data-dir=${userDataDir}`,
     'about:blank',
   ],
-  { stdio: 'ignore' }
+  { stdio: ['ignore', 'ignore', 'pipe'] }
 );
+let browserStderr = '';
+let browserLaunchError = '';
+chrome.stderr?.on('data', (chunk) => {
+  browserStderr = (browserStderr + String(chunk)).slice(-16_384);
+});
+chrome.on('error', (err) => { browserLaunchError = err.message; });
 
 /** @type {MinimalCdpClient | undefined} */
 let cdp;
@@ -360,7 +363,10 @@ try {
   const travStatus = await httpStatus(`${appUrl}/..%2Fpackage.json`, 'GET');
   assert.ok(travStatus === 403 || travStatus === 404, `Path traversal must fail (got ${travStatus})`);
 
-  const target = await waitForPageTarget(debugPort);
+  const target = await waitForPageTarget(userDataDir, () =>
+    browserLaunchError || (chrome.exitCode !== null || chrome.signalCode !== null
+      ? `code=${chrome.exitCode}, signal=${chrome.signalCode}` : null)
+  );
   cdp = new MinimalCdpClient(target.webSocketDebuggerUrl);
   await cdp.connect();
 
@@ -749,21 +755,24 @@ try {
   );
 } catch (err) {
   if (!(err && typeof err === 'object' && 'isBlockedExit' in err)) {
+    if (browserStderr) console.error('Chromium stderr (last 16 KiB):\n' + browserStderr);
     throw err;
   }
 } finally {
   cdp?.close();
-  chrome.kill('SIGTERM');
-  await new Promise((resolve) => {
-    const t = setTimeout(() => {
-      chrome.kill('SIGKILL');
-      resolve(undefined);
-    }, 1500);
-    chrome.once('exit', () => {
-      clearTimeout(t);
-      resolve(undefined);
+  if (chrome.exitCode === null && chrome.signalCode === null && chrome.pid) {
+    chrome.kill('SIGTERM');
+    await new Promise((resolve) => {
+      const t = setTimeout(() => {
+        chrome.kill('SIGKILL');
+        resolve(undefined);
+      }, 1500);
+      chrome.once('exit', () => {
+        clearTimeout(t);
+        resolve(undefined);
+      });
     });
-  });
+  }
   server.close();
   try {
     fs.rmSync(userDataDir, { recursive: true, force: true });

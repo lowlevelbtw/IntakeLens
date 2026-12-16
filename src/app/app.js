@@ -545,9 +545,15 @@ if (fileDropzone) {
 fileInput.addEventListener('change', () => {
   selectedFile = fileInput.files?.[0] || null;
   if (!selectedFile) {
+    // Invalidate any in-flight async inspection/transform (TLC AppAsyncSession ClearFile race fix)
+    inspectionSequence++;
+    transformSequence++;
+    lastInspection = null;
+    lastReport = null;
     reportSection.hidden = true;
     transformSection.hidden = true;
     fileSummary.hidden = true;
+    txResult.hidden = true;
     revokeActiveOutputUrl();
     return;
   }
@@ -619,7 +625,22 @@ transformForm.addEventListener('submit', async (ev) => {
   }
 });
 
-window.addEventListener('pagehide', revokeActiveOutputUrl);
+window.addEventListener('pagehide', () => {
+  // A page may be suspended and restored from the back/forward cache.
+  // Invalidate pending completions before releasing the current file session.
+  inspectionSequence++;
+  transformSequence++;
+  selectedFile = null;
+  fileInput.value = '';
+  lastInspection = null;
+  lastReport = null;
+  fileSummary.hidden = true;
+  reportSection.hidden = true;
+  transformSection.hidden = true;
+  txResult.hidden = true;
+  txError.hidden = true;
+  revokeActiveOutputUrl();
+});
 
 // Initial render
 renderProfileSelectors();

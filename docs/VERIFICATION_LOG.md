@@ -7,7 +7,7 @@
 - **Python:** `3.11.2` (`jsonschema==4.23.0`)
 - **Lockfile SHA-256:** `c2d1da97d0c565df930cf702eebdb239e28c9e5993704d416057cd5dd9629a0c` (`package-lock.json`, `13,337` bytes, preserved byte-for-byte)
 - **Remediations Included:**
-  - **R-03 (P1):** Added explicit `<= 20:1` JPEG compression-ratio limitation disclosure to `registry/profiles/us-dos-visa-digital-photo.json`, `src/app/bundled-profiles.js`, and `docs/ORIGINALITY_AND_PROVENANCE.md` (verified against `travel.state.gov`), plus regression test in `tests/profile-and-registry.test.mjs` (`40/40` unit tests passing).
+  - **R-03 (P1):** Added explicit `<= 20:1` JPEG compression-ratio limitation disclosure to `registry/profiles/us-dos-visa-digital-photo.json`, `src/app/bundled-profiles.js`, and `docs/ORIGINALITY_AND_PROVENANCE.md` (verified against `travel.state.gov`), plus regression test in `tests/profile-and-registry.test.mjs` (`42/42` unit tests passing).
   - **R-02 (P1):** Reconciled `docs/INTEGRATION_HANDOFF.md`, `docs/FINAL_RELEASE_READINESS.md`, `docs/FINDINGS.md`, and `docs/PERFORMANCE_BENCHMARKS.md` so all release records agree.
   - **Transform Quality Guard:** Fail-closed `quality < 0.1 || quality > 1` check in `src/browser/transform.js` + regression test.
   - **Packaged Tarball Consumer Smoke:** `npm pack` -> `npm install --offline <tgz>` -> ESM import & validation smoke `PASS (pass=4, fail=0, notChecked=0)`.
@@ -21,11 +21,11 @@
 | `npm run typecheck` (`typescript@7.0.2`) | PASS (exit `0`) | PASS (exit `0`) | PASS (exit `0`) |
 | `npm run validate:registry` | PASS (`3` files, exit `0`) | PASS (`3` files, exit `0`) | PASS (`3` files, exit `0`) |
 | `python3 scripts/test-schema-parity.py` | PASS (`13/13`, exit `0`) | PASS (`13/13`, exit `0`) | PASS (`13/13`, exit `0`) |
-| `npm test` | PASS (`40/40`, exit `0`) | PASS (`40/40`, exit `0`) | PASS (`40/40`, exit `0`) |
+| `npm test` | PASS (`42/42`, exit `0`) | PASS (`42/42`, exit `0`) | PASS (`42/42`, exit `0`) |
 | `npm run build` | PASS (`7` dist artifacts, exit `0`) | PASS (`7` dist artifacts, exit `0`) | PASS (`7` dist artifacts, exit `0`) |
 | `npm run test:browser` (`dist/`, Chromium) | PASS (`16/16`, `0` network reqs, exit `0`) | PASS (`16/16`, `0` network reqs, exit `0`) | PASS (`16/16`, `0` network reqs, exit `0`) |
 | `npm audit --json` | PASS (`0` vulns, exit `0`) | PASS (`0` vulns, exit `0`) | PASS (`0` vulns, exit `0`) |
-| `npm pack --dry-run --json` | PASS (`63` entries, exit `0`) | PASS (`63` entries, exit `0`) | PASS (`63` entries, exit `0`) |
+| `npm pack --dry-run --json` | PASS (`77` entries, exit `0`) | PASS (`77` entries, exit `0`) | PASS (`77` entries, exit `0`) |
 
 ---
 

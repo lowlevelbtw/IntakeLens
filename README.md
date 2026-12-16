@@ -1,9 +1,52 @@
-# IntakeLens
+<p align="center">
+  <img src="assets/intakelens.svg" width="120" alt="IntakeLens document and inspection lens">
+</p>
 
-> An open-source toolkit that helps you check document requirements, validate files, and prepare them for submission. Built around primary-source references, transparent rules, and privacy-first local processing.
+<h1 align="center">IntakeLens</h1>
+<p align="center"><strong>Verify before you submit.</strong></p>
+<p align="center">Open-source, privacy-first document validation and preparation.</p>
+<p align="center">
+  <a href="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml"><img src="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache 2.0 license"></a>
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-087f75?style=flat-square" alt="Zero runtime dependencies">
+  <img src="https://img.shields.io/badge/status-v0.1.0--rc.3%20preview-orange?style=flat-square" alt="Release candidate">
+</p>
 
-**Verify before you submit.**  
-**Version:** `0.1.0-rc.3` (preview release candidate — the bundled registry contains one fictional fixture and one primary-source community profile; no profiles have verified status; see [Registry Status](#requirement-profiles-and-lifecycle)).
+## What is IntakeLens?
+
+Application portals can reject files that have the wrong format, size or image dimensions. IntakeLens lets you check those mechanical requirements on your own device, see which rules passed or failed, and create a separate resized image when necessary.
+
+**Your documents stay on your device.** No accounts, uploads or analytics. The project includes a framework-independent library and a static browser interface.
+
+This is a developer preview: the bundled registry has one fictional example and one primary-source community profile, with **zero independently verified profiles**. Create a custom local profile for other requirements. A passing report is not proof of document authenticity or acceptance by a portal.
+
+## Quick start
+
+With Node.js 22, 24 or 26 installed:
+
+```bash
+git clone https://github.com/lowlevelbtw/IntakeLens.git
+cd IntakeLens
+npm start
+```
+
+Open http://127.0.0.1:4173, choose or create a requirement profile, select a file, and review the individual checks. For developer verification, see the commands below. The npm package remains private (publishing disabled).
+
+## How it works
+
+```mermaid
+flowchart TD
+  A[Choose or create a profile] --> B[Select a local file]
+  B --> C[Check size and file signature]
+  C --> D[Evaluate supported rules]
+  D --> E[Review pass, fail, warning, not checked]
+  E --> F{Prepare an image copy?}
+  F -->|Yes, safe raster| G[Resize locally and revalidate]
+  G --> H[Download separate copy or report]
+  F -->|No| H
+```
+
+The browser adapter checks byte and decoded-pixel limits before image decoding. The validator does not claim to check rules it cannot evaluate. Read [security and privacy](docs/SECURITY_AND_PRIVACY.md), [contribution guidelines](CONTRIBUTING.md), and [current verification status](docs/FINAL_RELEASE_READINESS.md).
 
 ## What Works Today
 
@@ -28,7 +71,7 @@
 - No accounts, login, analytics, telemetry, tracking cookies, third-party scripts, remote fonts, or upload backend exist.
 - **Hosting distinction:** If served from a static web host, loading the initial HTML, JS, and CSS assets requires ordinary HTTP `GET` requests. The measured privacy boundary is that selected user file bytes and transformed outputs are never transmitted over the network.
 
-## Prerequisites and Commands
+## Developer prerequisites and commands
 
 Requires **Node.js 22, 24, or 26 LTS** (`^22.0.0 || ^24.0.0 || ^26.0.0`; Node 18 and 20 are EOL). Runtime dependencies are **zero**; TypeScript and `@types/node` are development-only dependencies for `npm run typecheck`.
 

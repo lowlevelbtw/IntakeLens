@@ -14,7 +14,7 @@ All previously environment-blocked gates (`npm ci`, `npm run typecheck`, `npm au
    - Migrated `actions/checkout`, `actions/setup-node`, and `actions/setup-python` to `@v7` and pinned all 5 references to full 40-character commit SHAs with GitHub-verified commit signatures.
 2. **Fail-Closed JPEG Quality Range Validation (`src/browser/transform.js`):**
    - `transformAndRevalidateImage()` previously threw on non-finite `quality` values while allowing out-of-range finite values (`< 0.10` or `> 1.00`) to fall through to `inspectLocalFile()` and silent clamping.
-   - Fixed to fail closed before file inspection (`quality < 0.1 || quality > 1`), matching its error contract, and covered with a new regression test in `tests/predecode-security.test.mjs` (`40/40` passing).
+   - Fixed to fail closed before file inspection (`quality < 0.1 || quality > 1`), matching its error contract, and covered with a new regression test in `tests/predecode-security.test.mjs` (`42/42` passing).
 3. **Clean-Room Governance & Supply-Chain Deliverables:**
    - Added `SECURITY.md`, `THIRD_PARTY_NOTICES.md` (generated directly from `package-lock.json`), `docs/SBOM.spdx.json` (SPDX 2.3), `docs/ORIGINALITY_AND_PROVENANCE.md`, and `docs/PERFORMANCE_BENCHMARKS.md`.
 
