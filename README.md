@@ -8,6 +8,8 @@
 
 <p align="center">An open-source toolkit for checking and preparing documents on your own device.</p>
 
+<p align="center"><strong><a href="https://lowlevelbtw.github.io/IntakeLens/">Open IntakeLens</a></strong> &middot; <a href="#run-locally">Run locally</a></p>
+
 <p align="center">
   <a href="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lowlevelbtw/IntakeLens/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache 2.0 license"></a>
@@ -50,6 +52,10 @@ The original file is never modified.
 | Document authenticity or guaranteed portal acceptance | No |
 
 IntakeLens checks mechanical requirements, not legal eligibility or document authenticity. Rules that cannot be evaluated are reported as such, rather than silently marked as passed.
+
+## Use IntakeLens online
+
+Open the [web application](https://lowlevelbtw.github.io/IntakeLens/) directly in your browser. No installation or account is needed. Choose a profile, select a local file and review the results.
 
 ## Run locally
 
