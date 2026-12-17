@@ -70,6 +70,19 @@ def main() -> int:
         ),
     ]
 
+    for offset, expected in [("+24:00", False), ("-24:00", False), ("+05:60", False), ("-00:99", False), ("+05:30", True), ("-08:00", True), ("Z", True)]:
+        timestamp = "2026-12-07T09:00:00" + offset
+        cases.append((
+            "source_offset_" + offset,
+            {**base, "status": "community", "sources": [{**valid_src, "retrievedAt": timestamp}]},
+            expected,
+        ))
+        cases.append((
+            "verification_offset_" + offset,
+            {**base, "provenance": {"verificationStatus": "unverified", "lastVerifiedAt": timestamp}},
+            expected,
+        ))
+
     for name, obj, expected_ok in cases:
         schema_ok = len(list(validator.iter_errors(obj))) == 0
         res = subprocess.run(
