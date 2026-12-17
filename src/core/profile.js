@@ -140,7 +140,10 @@ function isValidIsoDateTime(str) {
   const hh = Number(m[4]);
   const mm = Number(m[5]);
   const ss = Number(m[6]);
-  return hh <= 23 && mm <= 59 && ss <= 59;
+  // The offset has its own hour and minute bounds (RFC 3339).
+  const offset = /([+-])(\d{2}):(\d{2})$/.exec(str);
+  const offsetValid = !offset || (Number(offset[2]) <= 23 && Number(offset[3]) <= 59);
+  return hh <= 23 && mm <= 59 && ss <= 59 && offsetValid;
 }
 
 /**

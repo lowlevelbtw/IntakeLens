@@ -2,6 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/lowlevelbtw/IntakeLens/blob/main/schemas/profile.schema.json",
   "title": "IntakeLens Requirement Profile",
+  "$defs": {
+    "provenanceTimestamp": {
+      "$comment": "Match the runtime timestamp syntax and offset bounds even when date-time format assertions are disabled.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]{1,9})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])(?![\\s\\S])"
+    }
+  },
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -172,8 +180,7 @@
             "minLength": 1
           },
           "retrievedAt": {
-            "type": "string",
-            "format": "date-time"
+            "$ref": "#/$defs/provenanceTimestamp"
           },
           "locator": {
             "type": "string",
@@ -208,8 +215,7 @@
           ]
         },
         "lastVerifiedAt": {
-          "type": "string",
-          "format": "date-time"
+          "$ref": "#/$defs/provenanceTimestamp"
         },
         "reviewer": {
           "type": "string",

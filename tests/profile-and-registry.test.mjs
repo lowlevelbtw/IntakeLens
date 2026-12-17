@@ -108,6 +108,37 @@ test('A-005: verified status requires primary sources, cycle, reviewer, and last
   assert.equal(validVerified.ok, true);
 });
 
+test('source and verification timestamps reject out-of-range timezone offsets', () => {
+  const base = JSON.parse(fictionalJson);
+  const source = {
+    url: 'https://official-authority.gov/guide',
+    title: 'Synthetic guide',
+    publisher: 'Synthetic authority',
+    locator: 'Page 1',
+    supports: ['photo-main'],
+  };
+  for (const offset of ['+24:00', '-24:00', '+05:60', '-00:99', '+99:99']) {
+    const timestamp = '2026-12-07T09:00:00' + offset;
+    const result = validateProfile({
+      ...base, status: 'community',
+      sources: [{ ...source, retrievedAt: timestamp }],
+      provenance: { verificationStatus: 'unverified', lastVerifiedAt: timestamp },
+    });
+    assert.equal(result.ok, false, offset);
+    assert.ok(result.errors.some((e) => e.path === '$.sources[0].retrievedAt' && e.code === 'invalid_datetime'), offset);
+    assert.ok(result.errors.some((e) => e.path === '$.provenance.lastVerifiedAt' && e.code === 'invalid_datetime'), offset);
+  }
+  for (const offset of ['Z', '+00:00', '-00:00', '+05:30', '-08:00', '+23:59', '-23:59']) {
+    const timestamp = '2026-12-07T09:00:00' + offset;
+    const result = validateProfile({
+      ...base, status: 'community',
+      sources: [{ ...source, retrievedAt: timestamp }],
+      provenance: { verificationStatus: 'unverified', lastVerifiedAt: timestamp },
+    });
+    assert.equal(result.ok, true, offset);
+  }
+});
+
 test('A-006 & A-005 (registry): duplicate IDs, stale verified profiles, and placeholder domains are rejected', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'intakelens-reg-test-'));
   try {
