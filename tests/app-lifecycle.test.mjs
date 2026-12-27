@@ -221,3 +221,98 @@ test('clearing the file does not dismiss an unrelated profile error', async () =
   assert.equal(a.get('error-banner').hidden, false);
   assert.equal(a.get('error-banner').textContent, profileError);
 });
+
+test('profile import ignores a superseded successful file read', async () => {
+  const a = setup();
+  const input = a.get('import-profile-file');
+  const textarea = a.get('import-profile-text');
+  const old = deferred(), newest = deferred();
+  input.files = [{ size: 10, text: () => old.promise }];
+  const oldRead = input.handlers.change();
+  input.files = [{ size: 10, text: () => newest.promise }];
+  const newRead = input.handlers.change();
+  newest.resolve('newest profile'); await newRead;
+  old.resolve('older profile'); await oldRead;
+  assert.equal(textarea.value, 'newest profile');
+  assert.equal(a.get('error-banner').hidden, true);
+});
+
+test('new profile-file selection disables Apply until its own read completes', async () => {
+  const a = setup();
+  a.input.files = []; a.input.handlers.change();
+  const input = a.get('import-profile-file');
+  const textarea = a.get('import-profile-text');
+  const apply = a.get('apply-import-btn');
+  const oldProfile = { ...BUNDLED_PROFILES[0], id: 'previous-import' };
+  textarea.value = JSON.stringify(oldProfile);
+  const fileRead = deferred();
+  input.files = [{ size: 10, text: () => fileRead.promise }];
+  const pending = input.handlers.change();
+  assert.equal(textarea.value, '');
+  assert.equal(apply.disabled, true);
+  apply.handlers.click();
+  a.get('export-profile-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[0].blob.text()).id, BUNDLED_PROFILES[0].id);
+  fileRead.resolve(JSON.stringify({ ...oldProfile, id: 'newest-import' })); await pending;
+  assert.equal(apply.disabled, false);
+  apply.handlers.click();
+  a.get('export-profile-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[1].blob.text()).id, 'newest-import');
+});
+
+test('late profile-file rejection cannot supersede a newer successfully read profile', async () => {
+  const a = setup();
+  const input = a.get('import-profile-file');
+  const old = deferred(), newest = deferred();
+  input.files = [{ size: 10, text: () => old.promise }];
+  const oldRead = input.handlers.change();
+  input.files = [{ size: 10, text: () => newest.promise }];
+  const newRead = input.handlers.change();
+  newest.resolve('newest profile'); await newRead;
+  old.reject(new Error('late profile read failure')); await oldRead;
+  assert.equal(a.get('import-profile-text').value, 'newest profile');
+  assert.equal(a.get('error-banner').hidden, true);
+});
+
+test('editing a profile draft supersedes a pending profile-file read', async () => {
+  const a = setup();
+  const input = a.get('import-profile-file');
+  const textarea = a.get('import-profile-text');
+  const old = deferred();
+  input.files = [{ size: 10, text: () => old.promise }];
+  const oldRead = input.handlers.change();
+  textarea.value = 'manual draft'; textarea.handlers.input?.();
+  old.resolve('older file contents'); await oldRead;
+  assert.equal(textarea.value, 'manual draft');
+  assert.equal(a.get('apply-import-btn').disabled, false);
+});
+
+for (const event of ['clear import file', 'pagehide']) {
+  test(`${event}: pending profile-file read cannot restore a dismissed import draft`, async () => {
+    const a = setup();
+    const input = a.get('import-profile-file');
+    const old = deferred();
+    input.files = [{ size: 10, text: () => old.promise }];
+    const oldRead = input.handlers.change();
+    if (event === 'clear import file') { input.files = []; await input.handlers.change(); }
+    else a.events.pagehide();
+    old.resolve('old profile'); await oldRead;
+    assert.notEqual(a.get('import-profile-text').value, 'old profile');
+    assert.equal(a.get('apply-import-btn').disabled, false);
+  });
+}
+
+test('failed latest profile-file read cannot leave the previous draft actionable', async () => {
+  const a = setup();
+  const input = a.get('import-profile-file');
+  const textarea = a.get('import-profile-text');
+  textarea.value = 'old profile';
+  const failed = deferred();
+  input.files = [{ size: 10, text: () => failed.promise }];
+  const pending = input.handlers.change();
+  failed.reject(new Error('failed profile read')); await pending;
+  assert.equal(textarea.value, '');
+  assert.equal(a.get('apply-import-btn').disabled, false);
+  assert.equal(a.get('error-banner').hidden, false);
+  assert.match(a.get('error-banner').textContent, /failed profile read/);
+});
