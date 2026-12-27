@@ -693,6 +693,26 @@ try {
   assert.match(txOutcome.txReportText, /Image width \(200 px\) matches requirement/);
   assert.match(txOutcome.txReportText, /Image height \(230 px\) matches requirement/);
 
+  // A new resize must immediately retire the previous downloadable result.
+  const replacementStarted = await evalJs(
+    cdp,
+    `(() => {
+      document.getElementById('tx-width').value = '210';
+      document.getElementById('tx-run-btn').click();
+      return {
+        resultHidden: document.getElementById('tx-result').hidden,
+        downloadHref: document.getElementById('tx-download-link').getAttribute('href'),
+        originalReportVisible: !document.getElementById('report-section').hidden,
+      };
+    })()`
+  );
+  assert.equal(replacementStarted.resultHidden, true);
+  assert.equal(replacementStarted.downloadHref, null);
+  assert.equal(replacementStarted.originalReportVisible, true);
+  await waitForCondition(cdp, `!document.getElementById('tx-result').hidden`, 5000, 'replacement transform result');
+  assert.equal(await evalJs(cdp, `document.getElementById('tx-download-link').getAttribute('download')`),
+    'valid-400x460-intakelens-210x230.jpg');
+
   // 10. Transform failure clears stale download link & preserves original report
   await evalJs(
     cdp,

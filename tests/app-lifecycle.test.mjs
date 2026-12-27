@@ -33,6 +33,7 @@ function setup() {
   /** @type {{ filename: string, blob: Blob }[]} */ const downloads = [];
   /** @type {Map<string, Blob>} */ const blobs = new Map();
   const transform = deferred();
+  const transforms = [transform];
   /** @type {Set<string>} */ const live = new Set();
   let ids = 0;
   /** @returns {any} */
@@ -64,12 +65,13 @@ function setup() {
       },
       revokeObjectURL(/** @type {string} */ u) { live.delete(u); blobs.delete(u); } },
     inspectLocalFile: () => inspections[inspectCalls++].promise,
-    transformAndRevalidateImage: () => { transformCalls++; return transform.promise; }, console });
+    transformAndRevalidateImage: () => transforms[transformCalls++].promise, console });
   const input = get('file-input');
   input.files = [{}];
   input.handlers.change();
   return { get, events, inspect, transform, live, input, downloads,
     queueInspection() { const next = deferred(); inspections.push(next); return next; },
+    queueTransform() { const next = deferred(); transforms.push(next); return next; },
     get transformCalls() { return transformCalls; } };
 }
 
@@ -337,4 +339,26 @@ test('dropping a replacement resets the old file picker selection before inspect
   reselected.resolve(inspection); await tick();
   a.get('export-report-btn').handlers.click();
   assert.equal(JSON.parse(await a.downloads[1].blob.text()).fileName, 'photo.jpg');
+});
+
+test('a replacement transform immediately revokes and hides the previous output', async () => {
+  const a = setup();
+  a.inspect.resolve(inspection); await tick();
+  const initial = a.get('transform-form').handlers.submit({ preventDefault() {} });
+  a.transform.resolve(output); await initial;
+  assert.equal(a.get('tx-result').hidden, false);
+  assert.equal(a.live.size, 1);
+  const replacement = a.queueTransform();
+  a.get('tx-width').value = '400';
+  const pending = a.get('transform-form').handlers.submit({ preventDefault() {} });
+  assert.equal(a.get('tx-result').hidden, true);
+  assert.equal(a.get('tx-download-link').href, undefined);
+  assert.equal(a.get('tx-download-link').download, undefined);
+  assert.equal(a.get('tx-preview-img').src, undefined);
+  assert.equal(a.live.size, 0);
+  assert.equal(a.get('report-section').hidden, false);
+  replacement.resolve({ ...output, outputName: 'new-output.jpg' }); await pending;
+  assert.equal(a.get('tx-result').hidden, false);
+  assert.equal(a.get('tx-download-link').download, 'new-output.jpg');
+  assert.equal(a.live.size, 1);
 });

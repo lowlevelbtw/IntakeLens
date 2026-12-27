@@ -612,6 +612,9 @@ transformForm.addEventListener('submit', async (ev) => {
   if (!selectedFile || !lastInspection || transformSection.hidden) return;
   const txSeq = ++transformSequence;
   const inspSeq = inspectionSequence;
+  // Once a new resize starts, the previous output is no longer current.
+  revokeActiveOutputUrl();
+  txResult.hidden = true;
   txError.hidden = true;
   txError.textContent = '';
 
