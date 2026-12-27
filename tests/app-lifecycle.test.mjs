@@ -27,6 +27,11 @@ function setup() {
   /** @type {Map<string, any>} */ const elements = new Map();
   /** @type {Record<string, (...args: any[]) => any>} */ const events = {};
   const inspect = deferred();
+  const inspections = [inspect];
+  let inspectCalls = 0;
+  let transformCalls = 0;
+  /** @type {{ filename: string, blob: Blob }[]} */ const downloads = [];
+  /** @type {Map<string, Blob>} */ const blobs = new Map();
   const transform = deferred();
   /** @type {Set<string>} */ const live = new Set();
   let ids = 0;
@@ -38,24 +43,34 @@ function setup() {
       addEventListener(name, fn) { this.handlers[name] = fn; },
       replaceChildren() {}, appendChild() {}, append() {}, setAttribute() {},
       /** @param {string} key */ removeAttribute(key) { delete (/** @type {any} */ (this))[key]; },
-      focus() {} };
+      focus() {}, remove() {},
+      click() { if (this.download && blobs.has(this.href)) {
+        downloads.push({ filename: this.download, blob: /** @type {Blob} */ (blobs.get(this.href)) });
+      } } };
   }
   /** @param {string} id */
   function get(id) {
     if (!elements.has(id)) elements.set(id, element());
     return elements.get(id);
   }
-  vm.runInNewContext(source, { ...core, BUNDLED_PROFILES, evaluateRequirement: () => report,
-    document: { getElementById: get, createElement: element, createTextNode: (/** @type {string} */ s) => s },
+  vm.runInNewContext(source, { ...core, BUNDLED_PROFILES, evaluateRequirement: (/** @type {any} */ profile, /** @type {string} */ reqId, /** @type {any} */ file) =>
+      ({ ...report, profileId: profile.id, requirementId: reqId, fileName: file.name }),
+    document: { getElementById: get, createElement: element, body: element(), createTextNode: (/** @type {string} */ s) => s },
     window: { addEventListener: (/** @type {string} */ n, /** @type {(...args: any[]) => any} */ f) => { events[n] = f; } },
     requestAnimationFrame: (/** @type {() => void} */ f) => f(),
-    URL: { createObjectURL() { const u = `blob:${++ids}`; live.add(u); return u; },
-      revokeObjectURL(/** @type {string} */ u) { live.delete(u); } },
-    inspectLocalFile: () => inspect.promise, transformAndRevalidateImage: () => transform.promise, console });
+    Blob, setTimeout: (/** @type {() => void} */ f) => f(),
+    URL: { createObjectURL(/** @type {Blob} */ blob) {
+      const u = `blob:${++ids}`; live.add(u); blobs.set(u, blob); return u;
+      },
+      revokeObjectURL(/** @type {string} */ u) { live.delete(u); blobs.delete(u); } },
+    inspectLocalFile: () => inspections[inspectCalls++].promise,
+    transformAndRevalidateImage: () => { transformCalls++; return transform.promise; }, console });
   const input = get('file-input');
   input.files = [{}];
   input.handlers.change();
-  return { get, events, inspect, transform, live, input };
+  return { get, events, inspect, transform, live, input, downloads,
+    queueInspection() { const next = deferred(); inspections.push(next); return next; },
+    get transformCalls() { return transformCalls; } };
 }
 
 for (const event of ['clear', 'pagehide']) {
@@ -103,4 +118,106 @@ test('pagehide: pending transform rejection cannot render stale error', async ()
   a.transform.reject(new Error('late failure')); await pending;
   assert.equal(a.get('tx-error').hidden, true);
   assert.equal(a.live.size, 0);
+});
+
+
+test('new file immediately invalidates previous report, export and transform controls', async () => {
+  const a = setup();
+  a.inspect.resolve(inspection); await tick();
+  assert.equal(a.get('report-section').hidden, false);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(a.downloads.length, 1);
+  assert.equal(JSON.parse(await a.downloads[0].blob.text()).fileName, 'photo.jpg');
+
+  const next = a.queueInspection();
+  a.input.files = [{ name: 'replacement.jpg' }]; a.input.handlers.change();
+  assert.equal(a.get('report-section').hidden, true);
+  assert.equal(a.get('file-summary').hidden, true);
+  assert.equal(a.get('transform-section').hidden, true);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(a.downloads.length, 1);
+  const premature = a.get('transform-form').handlers.submit({ preventDefault() {} });
+  assert.equal(a.transformCalls, 0);
+  await premature;
+  next.resolve({ ...inspection, name: 'replacement.jpg' }); await tick();
+  assert.equal(a.get('report-section').hidden, false);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[1].blob.text()).fileName, 'replacement.jpg');
+});
+
+test('profile and requirement changes invalidate prior reports before inspection completes', async () => {
+  const a = setup();
+  a.inspect.resolve(inspection); await tick();
+  const profile = BUNDLED_PROFILES[1];
+  const pendingProfile = a.queueInspection();
+  a.get('profile-select').value = profile.id;
+  a.get('profile-select').handlers.change();
+  assert.equal(a.get('report-section').hidden, true);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(a.downloads.length, 0);
+  pendingProfile.resolve(inspection); await tick();
+  a.get('export-report-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[0].blob.text()).profileId, profile.id);
+  const pendingRequirement = a.queueInspection();
+  a.get('requirement-select').value = profile.requirements[0].id;
+  a.get('requirement-select').handlers.change();
+  assert.equal(a.get('report-section').hidden, true);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(a.downloads.length, 1);
+  pendingRequirement.resolve(inspection); await tick();
+  assert.equal(a.get('report-section').hidden, false);
+});
+
+test('current inspection read failure leaves no old report and allows retry', async () => {
+  const a = setup();
+  a.inspect.resolve(inspection); await tick();
+  const next = a.queueInspection();
+  a.input.files = [{ name: 'unreadable.jpg' }]; a.input.handlers.change();
+  next.reject(new Error('simulated unreadable file')); await tick();
+  assert.equal(a.get('error-banner').hidden, false);
+  assert.match(a.get('error-banner').textContent, /simulated unreadable file/);
+  assert.equal(a.get('report-section').hidden, true);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(a.downloads.length, 0);
+  const retry = a.queueInspection();
+  a.input.files = [{ name: 'recovered.jpg' }]; a.input.handlers.change();
+  retry.resolve({ ...inspection, name: 'recovered.jpg' }); await tick();
+  assert.equal(a.get('error-banner').hidden, true);
+  assert.equal(a.get('report-section').hidden, false);
+});
+
+test('superseded inspection failure cannot clear a newer successful report', async () => {
+  const a = setup();
+  const next = a.queueInspection();
+  a.input.files = [{ name: 'newest.jpg' }]; a.input.handlers.change();
+  next.resolve({ ...inspection, name: 'newest.jpg' }); await tick();
+  a.inspect.reject(new Error('late failure')); await tick();
+  assert.equal(a.get('error-banner').hidden, true);
+  assert.equal(a.get('report-section').hidden, false);
+  a.get('export-report-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[0].blob.text()).fileName, 'newest.jpg');
+});
+
+for (const event of ['clear', 'pagehide']) {
+  test(`${event}: dismisses inspection error when ending the file session`, async () => {
+    const a = setup();
+    a.inspect.reject(new Error('unreadable file')); await tick();
+    assert.equal(a.get('error-banner').hidden, false);
+    if (event === 'clear') { a.input.files = []; a.input.handlers.change(); }
+    else a.events.pagehide();
+    assert.equal(a.get('error-banner').hidden, true);
+    assert.equal(a.get('error-banner').textContent, '');
+  });
+}
+
+test('clearing the file does not dismiss an unrelated profile error', async () => {
+  const a = setup();
+  a.inspect.resolve(inspection); await tick();
+  a.get('import-profile-text').value = '{bad json';
+  a.get('apply-import-btn').handlers.click();
+  assert.equal(a.get('error-banner').hidden, false);
+  const profileError = a.get('error-banner').textContent;
+  a.input.files = []; a.input.handlers.change();
+  assert.equal(a.get('error-banner').hidden, false);
+  assert.equal(a.get('error-banner').textContent, profileError);
 });

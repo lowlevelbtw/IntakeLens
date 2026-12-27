@@ -26,6 +26,7 @@ let lastReport = null;
 let activeOutputUrl = null;
 let inspectionSequence = 0;
 let transformSequence = 0;
+let inspectionErrorVisible = false;
 
 // DOM refs
 const liveStatus = /** @type {HTMLElement} */ (document.getElementById('live-status'));
@@ -79,8 +80,10 @@ function announce(msg) {
 
 /**
  * @param {string | null} msg
+ * @param {boolean} [inspectionError]
  */
-function showError(msg) {
+function showError(msg, inspectionError = false) {
+  inspectionErrorVisible = Boolean(msg && inspectionError);
   if (!msg) {
     errorBanner.hidden = true;
     errorBanner.textContent = '';
@@ -313,12 +316,27 @@ function updateQualityVisibility() {
 async function runInspectionAndReport() {
   if (!selectedFile) return;
   const seq = ++inspectionSequence;
+  // The previous report belongs to the old file or requirement. Do not allow
+  // it to be exported, or its transform settings reused, during inspection.
+  lastInspection = null;
+  lastReport = null;
+  fileSummary.hidden = true;
+  reportSection.hidden = true;
+  transformSection.hidden = true;
   showError(null);
   txError.hidden = true;
   txResult.hidden = true;
   revokeActiveOutputUrl();
 
-  const inspected = await inspectLocalFile(selectedFile);
+  /** @type {import('../core/types.js').InspectedFile} */
+  let inspected;
+  try {
+    inspected = await inspectLocalFile(selectedFile);
+  } catch (err) {
+    if (seq !== inspectionSequence) return;
+    showError(`Could not inspect selected file: ${err instanceof Error ? err.message : String(err)}`, true);
+    return;
+  }
   // Ignore stale async results if user selected another file rapidly
   if (seq !== inspectionSequence) return;
 
@@ -550,6 +568,7 @@ fileInput.addEventListener('change', () => {
     transformSequence++;
     lastInspection = null;
     lastReport = null;
+    if (inspectionErrorVisible) showError(null);
     reportSection.hidden = true;
     transformSection.hidden = true;
     fileSummary.hidden = true;
@@ -567,7 +586,7 @@ txQuality.addEventListener('input', () => {
 
 transformForm.addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  if (!selectedFile) return;
+  if (!selectedFile || !lastInspection || transformSection.hidden) return;
   const txSeq = ++transformSequence;
   const inspSeq = inspectionSequence;
   txError.hidden = true;
@@ -634,6 +653,7 @@ window.addEventListener('pagehide', () => {
   fileInput.value = '';
   lastInspection = null;
   lastReport = null;
+  if (inspectionErrorVisible) showError(null);
   fileSummary.hidden = true;
   reportSection.hidden = true;
   transformSection.hidden = true;
