@@ -27,6 +27,7 @@ let activeOutputUrl = null;
 let inspectionSequence = 0;
 let transformSequence = 0;
 let inspectionErrorVisible = false;
+let profileImportSequence = 0;
 
 // DOM refs
 const liveStatus = /** @type {HTMLElement} */ (document.getElementById('live-status'));
@@ -492,8 +493,13 @@ customPanel.addEventListener('submit', (ev) => {
 });
 
 importFileInput.addEventListener('change', async () => {
+  const seq = ++profileImportSequence;
+  applyImportBtn.disabled = false;
   const f = importFileInput.files?.[0];
   if (!f) return;
+  // A newly selected file replaces the previous draft. Do not apply the
+  // previous text while its replacement is being read.
+  importTextArea.value = '';
   if (f.size > RESOURCE_LIMITS.MAX_PROFILE_JSON_BYTES) {
     showError(
       `Profile JSON file (${f.size} bytes) exceeds the ${RESOURCE_LIMITS.MAX_PROFILE_JSON_BYTES}-byte import limit.`
@@ -502,17 +508,31 @@ importFileInput.addEventListener('change', async () => {
     return;
   }
   showError(null);
+  applyImportBtn.disabled = true;
   try {
-    importTextArea.value = await f.text();
+    const text = await f.text();
+    if (seq !== profileImportSequence) return;
+    importTextArea.value = text;
   } catch (err) {
+    if (seq !== profileImportSequence) return;
     showError(
       `Could not read selected profile JSON file: ${err instanceof Error ? err.message : String(err)}`
     );
     importFileInput.value = '';
+  } finally {
+    if (seq === profileImportSequence) applyImportBtn.disabled = false;
   }
 });
 
+importTextArea.addEventListener('input', () => {
+  // Manual edits supersede pending file reads.
+  profileImportSequence++;
+  importFileInput.value = '';
+  applyImportBtn.disabled = false;
+});
+
 applyImportBtn.addEventListener('click', () => {
+  if (applyImportBtn.disabled) return;
   showError(null);
   const parsed = parseProfileJson(importTextArea.value);
   if (!parsed.ok || !parsed.profile) {
@@ -645,6 +665,9 @@ transformForm.addEventListener('submit', async (ev) => {
 });
 
 window.addEventListener('pagehide', () => {
+  profileImportSequence++;
+  importFileInput.value = '';
+  applyImportBtn.disabled = false;
   // A page may be suspended and restored from the back/forward cache.
   // Invalidate pending completions before releasing the current file session.
   inspectionSequence++;
