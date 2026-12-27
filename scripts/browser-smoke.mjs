@@ -610,6 +610,35 @@ try {
     'PNG inspection report'
   );
 
+  // A drop must replace the *current* chooser selection, not just the report.
+  // Otherwise the native file input still displays the earlier PNG while the
+  // app is validating a different file, and reselecting that PNG may not fire change.
+  await evalJs(cdp, `(() => {
+    const files = new DataTransfer();
+    files.items.add(new File(['%PDF-1.4'], 'dropped.pdf', { type: 'application/pdf' }));
+    document.getElementById('file-dropzone').dispatchEvent(
+      new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: files })
+    );
+  })()`);
+  await waitForCondition(
+    cdp,
+    `!document.getElementById('report-section').hidden && document.getElementById('file-summary').textContent.includes('dropped.pdf')`,
+    5000,
+    'dropped PDF report'
+  );
+  assert.equal(await evalJs(cdp, `document.getElementById('file-input').files.length`), 0,
+    'Old native file selection must be cleared when a replacement is dropped');
+  await cdp.send('DOM.setFileInputFiles', {
+    nodeId: inputNode.nodeId,
+    files: [path.join(fixturesDir, 'valid-400x460.png')],
+  });
+  await waitForCondition(
+    cdp,
+    `!document.getElementById('report-section').hidden && document.getElementById('file-summary').textContent.includes('400 x 460 px')`,
+    5000,
+    'reselected PNG report'
+  );
+
   const inspectResult = await evalJs(
     cdp,
     `(async () => {

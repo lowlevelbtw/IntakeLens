@@ -316,3 +316,25 @@ test('failed latest profile-file read cannot leave the previous draft actionable
   assert.equal(a.get('error-banner').hidden, false);
   assert.match(a.get('error-banner').textContent, /failed profile read/);
 });
+
+test('dropping a replacement resets the old file picker selection before inspection', async () => {
+  const a = setup();
+  a.inspect.resolve(inspection); await tick();
+  a.input.value = 'C:\\fakepath\\photo.jpg';
+  const dropped = a.queueInspection();
+  a.get('file-dropzone').handlers.drop({
+    preventDefault() {},
+    dataTransfer: { files: [{ name: 'dropped.pdf' }] },
+  });
+  assert.equal(a.input.value, '');
+  assert.equal(a.get('report-section').hidden, true);
+  dropped.resolve({ ...inspection, name: 'dropped.pdf', detectedFormat: 'pdf' }); await tick();
+  a.get('export-report-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[0].blob.text()).fileName, 'dropped.pdf');
+
+  const reselected = a.queueInspection();
+  a.input.files = [{ name: 'photo.jpg' }]; a.input.handlers.change();
+  reselected.resolve(inspection); await tick();
+  a.get('export-report-btn').handlers.click();
+  assert.equal(JSON.parse(await a.downloads[1].blob.text()).fileName, 'photo.jpg');
+});

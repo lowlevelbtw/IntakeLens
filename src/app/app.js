@@ -575,6 +575,9 @@ if (fileDropzone) {
     fileDropzone.classList.remove('is-dragover');
     const dropped = ev.dataTransfer?.files?.[0] || null;
     if (!dropped) return;
+    // The chooser may still contain the previous file. Clear it so it does
+    // not misidentify the dropped document or suppress reselecting that file.
+    fileInput.value = '';
     selectedFile = dropped;
     runInspectionAndReport();
   });
