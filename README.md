@@ -1,29 +1,35 @@
-<img src="assets/intakelens.svg" alt="IntakeLens" width="64" align="right">
+<p align="center">
+  <img src="assets/intakelens.svg" alt="IntakeLens logo" width="84">
+</p>
 
-# IntakeLens
+<h1 align="center">IntakeLens</h1>
 
-Check a photo or document before uploading it to an application portal.
+<p align="center">Check a document's format, size and dimensions before submitting it.</p>
+<p align="center"><strong><a href="https://lowlevelbtw.github.io/IntakeLens/">Open IntakeLens</a></strong> · <a href="#run-locally">Run locally</a> · <a href="#for-developers">API</a></p>
 
-**[Open IntakeLens ↗](https://lowlevelbtw.github.io/IntakeLens/)** · [Run locally](#run-locally) · [Developer API](#for-developers)
+<p align="center">
+  <a href="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache%202.0-087f75"></a>
+</p>
 
-Choose a requirement profile, select a JPEG, PNG or PDF, and see which checks
-pass. Resize supported images into a separate copy and check them again.
-Everything runs in your browser: no account, uploads or telemetry.
+Choose a requirement profile, select a local JPEG, PNG or PDF, and see which
+checks passed or failed. Supported images can be resized into a separate copy
+and checked again. Files are processed on your device, with no account,
+uploads or telemetry.
 
-<a id="how-it-works"></a>
-<a id="use-intakelens-online"></a>
+## How it works
 
-### A typical check
-
-| Requirement | Example |
+| Step | What happens |
 | --- | --- |
-| File type | JPEG or PNG |
-| File size | 20–50 KiB |
-| Image dimensions | 200 × 230 px |
+| 1. Choose a profile | Select a bundled profile or create your own requirements. |
+| 2. Select a file | Open a JPEG, PNG or PDF from your device. |
+| 3. Check the requirements | Review file format, size and supported image dimensions. |
+| 4. Prepare a copy | Resize a supported image locally and validate the result again. |
+| 5. Export | Save the new image or download a JSON validation report. |
 
-These values come from the [fictional photo profile](examples/fictional-photo-profile.json),
-not an official application portal. Select the profile and an image to try the
-checks yourself. Your original file remains unchanged.
+The original file is never modified.
+
+For example, the [fictional photo profile](examples/fictional-photo-profile.json) asks for a JPEG or PNG from 20 to 50 KiB, exactly 200 × 230 pixels. Select a sample image to see each requirement checked individually. These are made-up demonstration values, not requirements from a real application portal.
 
 ## What it can and cannot do
 
@@ -38,6 +44,10 @@ checks yourself. Your original file remains unchanged.
 | Document authenticity or guaranteed portal acceptance | No |
 
 IntakeLens checks mechanical requirements, not legal eligibility or document authenticity. Rules that cannot be evaluated are reported as such, rather than silently marked as passed.
+
+## Use IntakeLens online
+
+Open the [web application](https://lowlevelbtw.github.io/IntakeLens/) directly in your browser. No installation or account is needed. Choose a profile, select a local file and review the results.
 
 ## Run locally
 
