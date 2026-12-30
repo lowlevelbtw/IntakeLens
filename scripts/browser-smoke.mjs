@@ -579,6 +579,54 @@ try {
   assert.doesNotMatch(downgradeResult.metaText, /self-asserted-reviewer/);
   assert.doesNotMatch(downgradeResult.metaText, /2026-CYCLE/);
 
+  // 17. Re-importing the bundled demo JSON must keep both copies selectable.
+  const fictionalProfile = JSON.parse(fs.readFileSync(path.join(rootDir, 'examples', 'fictional-photo-profile.json'), 'utf8'));
+  const firstLocalProfile = JSON.stringify({ ...fictionalProfile, title: 'Synthetic local copy' });
+  const editedLocalProfile = JSON.stringify({ ...fictionalProfile, title: 'Edited synthetic local copy' });
+  const localCopyResult = await evalJs(cdp, `(() => {
+    const sel = document.getElementById('profile-select');
+    const meta = document.getElementById('profile-meta');
+    const badge = () => meta.querySelector('.badge')?.textContent || '';
+    const select = (value) => {
+      sel.value = value;
+      sel.dispatchEvent(new Event('change'));
+    };
+    const importProfile = (json) => {
+      document.getElementById('toggle-import-btn').click();
+      document.getElementById('import-profile-text').value = json;
+      document.getElementById('apply-import-btn').click();
+    };
+    const bundledId = 'example-fictional-photo';
+    const localKey = 'local:' + bundledId;
+    const beforeCount = sel.options.length;
+    importProfile(${JSON.stringify(firstLocalProfile)});
+    const first = { value: sel.value, badge: badge(), count: sel.options.length };
+    select(bundledId);
+    const original = { badge: badge(), title: sel.selectedOptions[0]?.textContent || '' };
+    select(localKey);
+    const local = { badge: badge(), title: sel.selectedOptions[0]?.textContent || '' };
+    importProfile(${JSON.stringify(editedLocalProfile)});
+    const edited = { value: sel.value, badge: badge(), count: sel.options.length,
+      title: sel.selectedOptions[0]?.textContent || '',
+      uniqueCount: new Set(Array.from(sel.options, opt => opt.value)).size };
+    select(bundledId);
+    const originalAfter = { badge: badge(), title: sel.selectedOptions[0]?.textContent || '' };
+    return { beforeCount, first, original, local, edited, originalAfter };
+  })()`);
+  assert.equal(localCopyResult.first.value, 'local:example-fictional-photo');
+  assert.match(localCopyResult.first.badge, /^CUSTOM/);
+  assert.equal(localCopyResult.first.count, localCopyResult.beforeCount + 1);
+  assert.match(localCopyResult.original.badge, /^FICTIONAL/);
+  assert.match(localCopyResult.original.title, /NOT OFFICIAL/);
+  assert.match(localCopyResult.local.badge, /^CUSTOM/);
+  assert.equal(localCopyResult.local.title, 'Synthetic local copy [custom]');
+  assert.equal(localCopyResult.edited.value, 'local:example-fictional-photo');
+  assert.match(localCopyResult.edited.badge, /^CUSTOM/);
+  assert.equal(localCopyResult.edited.title, 'Edited synthetic local copy [custom]');
+  assert.equal(localCopyResult.edited.count, localCopyResult.first.count);
+  assert.equal(localCopyResult.edited.uniqueCount, localCopyResult.edited.count);
+  assert.deepEqual(localCopyResult.originalAfter, localCopyResult.original);
+
   // Switch back to bundled fictional profile
   await evalJs(
     cdp,
@@ -609,6 +657,42 @@ try {
     5000,
     'PNG inspection report'
   );
+
+  // Keep the selected synthetic PNG and verify both profile switches regenerate
+  // the on-screen result and the JSON produced by the actual export handler.
+  for (const [selection, expectedStatus] of [
+    ['local:example-fictional-photo', 'custom'],
+    ['example-fictional-photo', 'fictional'],
+  ]) {
+    await evalJs(cdp, `(() => {
+      const sel = document.getElementById('profile-select');
+      sel.value = ${JSON.stringify(selection)};
+      sel.dispatchEvent(new Event('change'));
+    })()`);
+    await waitForCondition(cdp, `!document.getElementById('report-section').hidden &&
+      Array.from(document.getElementById('report-tbody').rows).some(row =>
+        row.cells[0]?.textContent === 'profile-status' &&
+        row.cells[2]?.textContent === ${JSON.stringify(expectedStatus)})`, 5000,
+      `PNG revalidation with ${expectedStatus} profile`);
+    const report = await evalJs(cdp, `(async () => {
+      const create = URL.createObjectURL;
+      const click = HTMLAnchorElement.prototype.click;
+      let exportedBlob;
+      try {
+        URL.createObjectURL = (blob) => { exportedBlob = blob; return create.call(URL, blob); };
+        HTMLAnchorElement.prototype.click = function () {};
+        document.getElementById('export-report-btn').click();
+      } finally {
+        URL.createObjectURL = create;
+        HTMLAnchorElement.prototype.click = click;
+      }
+      return exportedBlob ? JSON.parse(await exportedBlob.text()) : null;
+    })()`);
+    assert.equal(report?.profileId, 'example-fictional-photo');
+    assert.equal(report?.profileStatus, expectedStatus);
+    assert.equal(report?.fileName, 'valid-400x460.png');
+    assert.equal(report?.requirementId, 'photo-main');
+  }
 
   // A drop must replace the *current* chooser selection, not just the report.
   // Otherwise the native file input still displays the earlier PNG while the
@@ -795,7 +879,7 @@ try {
         loadedUrl,
         viewportsTested: ['1280x800', '375x812'],
         servedRoot: 'dist',
-        checksPassed: 16,
+        checksPassed: 17,
         observedNetworkRequestsDuringFileProcessing: allNetRequests,
       },
       null,

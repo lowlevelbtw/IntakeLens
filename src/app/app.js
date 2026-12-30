@@ -136,13 +136,25 @@ function addMetaRow(parent, term, value) {
   parent.appendChild(dd);
 }
 
+/**
+ * Keep a local copy of a bundled profile selectable without changing its
+ * exported profile ID. The colon is outside the profile ID grammar.
+ * @param {import('../core/types.js').RequirementProfile} profile
+ * @returns {string}
+ */
+function profileSelectionValue(profile) {
+  const isLocalCopy = !BUNDLED_PROFILES.includes(profile) &&
+    BUNDLED_PROFILES.some((bundled) => bundled.id === profile.id);
+  return isLocalCopy ? `local:${profile.id}` : profile.id;
+}
+
 function renderProfileSelectors() {
   profileSelect.replaceChildren();
   for (const p of profiles) {
     const opt = document.createElement('option');
-    opt.value = p.id;
+    opt.value = profileSelectionValue(p);
     opt.textContent = `${p.title} [${p.status}]`;
-    if (p.id === activeProfile.id) opt.selected = true;
+    if (p === activeProfile) opt.selected = true;
     profileSelect.appendChild(opt);
   }
 
@@ -385,7 +397,7 @@ function downloadJsonFile(filename, data) {
 
 // Event bindings
 profileSelect.addEventListener('change', () => {
-  const found = profiles.find((p) => p.id === profileSelect.value);
+  const found = profiles.find((p) => profileSelectionValue(p) === profileSelect.value);
   if (!found) return;
   activeProfile = found;
   activeRequirementId = activeProfile.requirements[0].id;
@@ -541,7 +553,11 @@ applyImportBtn.addEventListener('click', () => {
   }
   const sanitized = sanitizeImportedProfile(parsed.profile);
   const importedProfile = sanitized.profile;
-  const existingIdx = profiles.findIndex((p) => p.id === importedProfile.id);
+  // Replace previous local imports only. A bundled profile remains available
+  // even if the user edits and re-imports its exported JSON.
+  const existingIdx = profiles.findIndex((p) =>
+    !BUNDLED_PROFILES.includes(p) && p.id === importedProfile.id
+  );
   if (existingIdx >= 0) {
     profiles[existingIdx] = importedProfile;
   } else {

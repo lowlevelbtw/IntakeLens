@@ -42,7 +42,8 @@ function setup() {
       classList: { add() {}, remove() {} },
       /** @param {string} name @param {(...args: any[]) => any} fn */
       addEventListener(name, fn) { this.handlers[name] = fn; },
-      replaceChildren() {}, appendChild() {}, append() {}, setAttribute() {},
+      children: [], replaceChildren() { this.children = []; },
+      appendChild(/** @type {any} */ child) { this.children.push(child); }, append() {}, setAttribute() {},
       /** @param {string} key */ removeAttribute(key) { delete (/** @type {any} */ (this))[key]; },
       focus() {}, remove() {},
       click() { if (this.download && blobs.has(this.href)) {
@@ -362,3 +363,51 @@ test('a replacement transform immediately revokes and hides the previous output'
   assert.equal(a.get('tx-download-link').download, 'new-output.jpg');
   assert.equal(a.live.size, 1);
 });
+
+for (const bundle of BUNDLED_PROFILES) {
+  test(`re-importing exported ${bundle.status} profile preserves both independently selectable copies`, async () => {
+    const a = setup();
+    a.input.files = []; a.input.handlers.change();
+    const selector = a.get('profile-select');
+    const exportBtn = a.get('export-profile-btn');
+    const textarea = a.get('import-profile-text');
+    const apply = a.get('apply-import-btn');
+    selector.value = bundle.id;
+    selector.handlers.change();
+    exportBtn.handlers.click();
+    const exported = await a.downloads[0].blob.text();
+    let imported = { ...JSON.parse(exported), title: 'Local copy of bundled profile' };
+    textarea.value = JSON.stringify(imported);
+    apply.handlers.click();
+    exportBtn.handlers.click();
+    imported = JSON.parse(await a.downloads[1].blob.text());
+    assert.equal(imported.id, bundle.id, 'export retains canonical JSON identity');
+    assert.equal(imported.status, 'custom');
+    assert.equal(selector.children.length, BUNDLED_PROFILES.length + 1);
+    assert.equal(new Set(selector.children.map((/** @type {any} */ opt) => opt.value)).size, selector.children.length);
+    assert.equal(selector.children.find((/** @type {any} */ opt) => opt.selected).value, `local:${bundle.id}`);
+
+    selector.value = bundle.id;
+    selector.handlers.change();
+    exportBtn.handlers.click();
+    assert.deepEqual(JSON.parse(await a.downloads[2].blob.text()), bundle);
+
+    selector.value = `local:${bundle.id}`;
+    selector.handlers.change();
+    exportBtn.handlers.click();
+    assert.deepEqual(JSON.parse(await a.downloads[3].blob.text()), imported);
+
+    textarea.value = JSON.stringify({ ...imported, title: 'Edited local copy' });
+    apply.handlers.click();
+    assert.equal(selector.children.length, BUNDLED_PROFILES.length + 1, 're-import replaces only existing local copy');
+    exportBtn.handlers.click();
+    const replaced = JSON.parse(await a.downloads[4].blob.text());
+    assert.equal(replaced.id, bundle.id);
+    assert.equal(replaced.title, 'Edited local copy');
+    assert.equal(replaced.status, 'custom');
+    selector.value = bundle.id;
+    selector.handlers.change();
+    exportBtn.handlers.click();
+    assert.deepEqual(JSON.parse(await a.downloads[5].blob.text()), bundle);
+  });
+}
