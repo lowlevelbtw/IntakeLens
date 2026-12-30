@@ -1,33 +1,21 @@
 <p align="center">
-  <img src="assets/intakelens.svg" alt="IntakeLens logo" width="112">
+  <img src="assets/intakelens.svg" alt="IntakeLens logo" width="84">
 </p>
 
 <h1 align="center">IntakeLens</h1>
 
-<p align="center"><strong>Verify before you submit.</strong></p>
-
-<p align="center">An open-source toolkit for checking and preparing documents on your own device.</p>
-
-<p align="center"><strong><a href="https://lowlevelbtw.github.io/IntakeLens/">Open IntakeLens</a></strong> &middot; <a href="#run-locally">Run locally</a></p>
+<p align="center">Check a document's format, size and dimensions before submitting it.</p>
+<p align="center"><strong><a href="https://lowlevelbtw.github.io/IntakeLens/">Open IntakeLens</a></strong> · <a href="#run-locally">Run locally</a> · <a href="#for-developers">API</a></p>
 
 <p align="center">
-  <a href="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lowlevelbtw/IntakeLens/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache 2.0 license"></a>
-  <img src="https://img.shields.io/badge/runtime%20dependencies-0-087f75?style=flat-square" alt="Zero runtime dependencies">
-  <img src="https://img.shields.io/badge/processing-on%20device-087f75?style=flat-square" alt="On-device processing">
+  <a href="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lowlevelbtw/IntakeLens/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Apache 2.0 license" src="https://img.shields.io/badge/license-Apache%202.0-087f75"></a>
 </p>
 
----
-
-## What is IntakeLens?
-
-A submission portal can reject a perfectly good photograph because its dimensions or file size are wrong. You can often fix the file yourself once you know which requirement it failed.
-
-IntakeLens helps you check a document or photograph against explicit file requirements before submitting it. If an image needs resizing, you can prepare a separate copy and check it again without changing the original.
-
-It combines a browser interface, a reusable JavaScript validation library and source-backed requirement profiles. Every check has an individual result, so you can see what passed, what failed and what could not be checked.
-
-**Your files stay on your device.** No accounts, uploads, analytics or external processing services.
+Choose a requirement profile, select a local JPEG, PNG or PDF, and see which
+checks passed or failed. Supported images can be resized into a separate copy
+and checked again. Files are processed on your device, with no account,
+uploads or telemetry.
 
 ## How it works
 
