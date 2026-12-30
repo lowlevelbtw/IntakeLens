@@ -21,7 +21,9 @@
 
 ## What is IntakeLens?
 
-Submitting a document should not involve guessing whether its format, size or dimensions meet the requirements. IntakeLens helps you check those rules before you submit a file and prepare a separate resized image when needed.
+A submission portal can reject a perfectly good photograph because its dimensions or file size are wrong. You can often fix the file yourself once you know which requirement it failed.
+
+IntakeLens helps you check a document or photograph against explicit file requirements before submitting it. If an image needs resizing, you can prepare a separate copy and check it again without changing the original.
 
 It combines a browser interface, a reusable JavaScript validation library and source-backed requirement profiles. Every check has an individual result, so you can see what passed, what failed and what could not be checked.
 
@@ -38,6 +40,8 @@ It combines a browser interface, a reusable JavaScript validation library and so
 | 5. Export | Save the new image or download a JSON validation report. |
 
 The original file is never modified.
+
+For example, the [fictional photo profile](examples/fictional-photo-profile.json) asks for a JPEG or PNG from 20 to 50 KiB, exactly 200 × 230 pixels. Select a sample image to see each requirement checked individually. These are made-up demonstration values, not requirements from a real application portal.
 
 ## What it can and cannot do
 
@@ -113,6 +117,8 @@ The browser checks require a supported Chromium binary. The [CI workflow](.githu
 ## Tests and verification
 
 GitHub Actions checks Node.js 22, 24 and 26, TypeScript declarations, registry validation, schema parity, automated regression tests and the built browser application.
+
+For source integrity, see the [current file checksums](SHA256SUMS). The [previous checksum snapshot](evidence/historical/source-manifest-before-readme-refresh.sha256) remains available for comparison.
 
 See the [live CI results](https://github.com/lowlevelbtw/IntakeLens/actions) and [formal verification report](formal/FORMAL_VERIFICATION_REPORT.md). Model-checking evidence describes the specifications and their assumptions; it does not constitute proof of the entire implementation.
 
